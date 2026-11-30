@@ -6,7 +6,7 @@ import { hashCarrinho, verificarCotacao } from './_lib/freteSeguro.js';
 import { bancoServidor, cpfValido } from './_lib/seguranca.js';
 import {
   obterCupom,
-  verificarPrimeiraCompra,
+  verificarElegibilidadeCupom,
   precificarItens,
   calcularDesconto,
   reservarCupom
@@ -629,9 +629,10 @@ export function criarHandlerPagamento(
       }
 
       if (cupom) {
-        await verificarPrimeiraCompra(
+        await verificarElegibilidadeCupom(
           supabase,
-          user.id
+          user.id,
+          cupom
         );
       }
 

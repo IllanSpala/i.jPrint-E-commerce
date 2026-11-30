@@ -1,6 +1,6 @@
 import { limitarRequisicoes } from './_lib/seguranca.js';
 import { createClient } from '@supabase/supabase-js';
-import { obterCupom, verificarPrimeiraCompra, precificarItens, calcularDesconto } from './_lib/cupons.js';
+import { obterCupom, verificarElegibilidadeCupom, precificarItens, calcularDesconto } from './_lib/cupons.js';
 
 export function criarHandlerCupom(supabase) {
   return async function handler(req, res) {
@@ -13,7 +13,7 @@ export function criarHandlerCupom(supabase) {
       if (error || !user) return res.status(401).json({ error: 'Entre novamente na sua conta para aplicar o cupom.' });
     await limitarRequisicoes(supabase, 'cupom:' + user.id, 30);
       const cupom = obterCupom(req.body?.codigo);
-      await verificarPrimeiraCompra(supabase, user.id);
+      await verificarElegibilidadeCupom(supabase, user.id, cupom);
       const items = await precificarItens(supabase, req.body?.itens);
       const { subtotalCentavos, descontoCentavos } = calcularDesconto(items, cupom);
       return res.status(200).json({ codigo: cupom.codigo, percentual: cupom.percentual, subtotalCentavos, descontoCentavos });

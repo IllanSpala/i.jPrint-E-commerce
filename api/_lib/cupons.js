@@ -3,7 +3,8 @@ import { produtos as catalogoLocal } from '../../src/data/produtos.js';
 import { produtoAtivo } from '../../src/lib/produtoAtivo.js';
 
 export const CUPONS = Object.freeze({
-  'COMPRE.IJ': { percentual: 10, primeiraCompra: true },
+  'COMPRE.IJ': { percentual: 10, primeiraCompra: true, usoUnico: true },
+  'NATAL5': { percentual: 5, primeiraCompra: false, usoUnico: true },
 });
 
 export function erroCupom(message, status = 400) {
@@ -17,17 +18,28 @@ export function obterCupom(codigo) {
   return { codigo: normalizado, ...CUPONS[normalizado] };
 }
 
-export async function verificarPrimeiraCompra(supabase, userId) {
+export async function verificarElegibilidadeCupom(supabase, userId, cupom) {
   // O histórico é preservado mesmo se um pedido pago for excluído pelo admin.
-  const { data: historico, error: erroHistorico } = await supabase
-    .from('clientes_com_compra').select('user_id').eq('user_id', userId).maybeSingle();
-  if (erroHistorico) throw erroCupom('Não foi possível validar a primeira compra. Tente novamente mais tarde.', 503);
-  if (historico) throw erroCupom('Este cupom é exclusivo para a primeira compra.');
+  if (cupom.primeiraCompra) {
+    const { data: historico, error: erroHistorico } = await supabase
+      .from('clientes_com_compra').select('user_id').eq('user_id', userId).maybeSingle();
+    if (erroHistorico) throw erroCupom('Não foi possível validar a primeira compra. Tente novamente mais tarde.', 503);
+    if (historico) throw erroCupom('Este cupom é exclusivo para a primeira compra.');
+  }
+
+  const { data: utilizado, error: erroUtilizado } = await supabase
+    .from('cupons_utilizados').select('user_id').eq('user_id', userId).eq('codigo', cupom.codigo).maybeSingle();
+  if (erroUtilizado) throw erroCupom('Não foi possível validar o histórico do cupom. Tente novamente mais tarde.', 503);
+  if (utilizado) throw erroCupom('Você já utilizou este cupom nesta conta.');
 
   const { data: reserva, error: erroReserva } = await supabase
-    .from('cupons_reservados').select('user_id').eq('user_id', userId).maybeSingle();
+    .from('cupons_reservados').select('user_id').eq('user_id', userId).eq('codigo', cupom.codigo).maybeSingle();
   if (erroReserva) throw erroCupom('Não foi possível validar o cupom. Tente novamente mais tarde.', 503);
-  if (reserva) throw erroCupom('Você já tem um pagamento com cupom em andamento. Use o link recebido por e-mail ou entre em contato com a loja.', 409);
+  if (reserva) throw erroCupom('Você já tem um pagamento com este cupom em andamento. Use o link recebido por e-mail ou entre em contato com a loja.', 409);
+}
+
+export async function verificarPrimeiraCompra(supabase, userId) {
+  return verificarElegibilidadeCupom(supabase, userId, obterCupom('COMPRE.IJ'));
 }
 
 export async function precificarItens(supabase, itens) {
@@ -100,10 +112,11 @@ export function calcularDesconto(items, cupom) {
 }
 
 export async function reservarCupom(supabase, userId, pedidoId, codigo) {
-  const { data, error } = await supabase.rpc('reservar_cupom_primeira_compra', {
+  const { data, error } = await supabase.rpc('reservar_cupom', {
     p_user_id: userId, p_pedido_id: pedidoId, p_codigo: codigo,
   });
   if (error) throw erroCupom('Não foi possível reservar o cupom. Tente novamente mais tarde.', 503);
   if (data === 'cliente_existente') throw erroCupom('Este cupom é exclusivo para a primeira compra.');
-  if (data !== 'reservado') throw erroCupom('Você já tem um pagamento com cupom em andamento. Use o link recebido por e-mail ou entre em contato com a loja.', 409);
+  if (data === 'ja_utilizado') throw erroCupom('Você já utilizou este cupom nesta conta.');
+  if (data !== 'reservado') throw erroCupom('Você já tem um pagamento com este cupom em andamento. Use o link recebido por e-mail ou entre em contato com a loja.', 409);
 }

@@ -1,10 +1,13 @@
 # Cupons no carrinho
 
-`COMPRE.IJ` concede 10% sobre o subtotal dos itens, inclusive preços promocionais e acréscimos de opções. O frete não recebe desconto. A primeira compra é verificada por conta autenticada, não por navegador ou CPF. O código aceita letras minúsculas e espaços no início/fim.
+Os cupons incidem sobre o subtotal dos itens, inclusive preços promocionais e acréscimos de opções. O frete não recebe desconto. A elegibilidade é verificada por conta autenticada, não por navegador ou CPF. Os códigos aceitam letras minúsculas e espaços no início/fim.
+
+- `COMPRE.IJ`: 10% de desconto exclusivo para a primeira compra (uso único por conta sem pedidos pagos anteriores).
+- `NATAL5`: 5% de desconto de uso único por conta (disponível também para contas que já compraram antes, desde que ainda não tenham usado ou reservado o cupom `NATAL5`).
 
 ## Ativação
 
-1. Execute `supabase/cupons_primeira_compra.sql` no SQL Editor do projeto Supabase. A migração é reaplicável, adiciona os campos de desconto em pedidos e restringe o histórico/reservas ao servidor.
+1. Execute `supabase/cupons_primeira_compra.sql` e depois `supabase/cupons_uso_unico.sql` no SQL Editor do projeto Supabase. Ambas as migrações são reaplicáveis, adicionam o controle de histórico/reservas por cupom (`cupons_utilizados` e chave composta em `cupons_reservados`) e restringem o acesso ao servidor.
 2. Configure `SUPABASE_URL` (ou `VITE_SUPABASE_URL`), `SUPABASE_SERVICE_ROLE_KEY` e `INFINITEPAY_HANDLE` no ambiente das APIs. Nunca coloque a chave de serviço em variável `VITE_*`.
 3. Publique o frontend e as APIs juntos. O Vite puro não executa `/api/cupom`; a validação deve ser testada em um ambiente que sirva as funções da Vercel.
 
@@ -22,4 +25,4 @@ O checkout local existente continua simulado em modo DEV. Os testes automatizado
 
 Execute `node tests/cupons.test.js` para validar autenticação, elegibilidade, preços oficiais, arredondamento em centavos, cobrança com e sem desconto, frete, reserva concorrente e falhas do provedor. Compile o frontend com `./node_modules/.bin/vite build` para não executar o script de sincronização de banco incluído em `npm run build`.
 
-O cadastro atual fica em `api/_lib/cupons.js`. A regra de reserva SQL é específica da campanha de primeira compra; novas modalidades de cupom devem incluir sua própria regra no servidor/banco, além da configuração visual.
+O cadastro atual fica em `api/_lib/cupons.js`, e a função SQL `public.reservar_cupom` controla atomicamente tanto cupons de primeira compra quanto cupons de uso único por conta (`COMPRE.IJ` e `NATAL5`). Novas campanhas devem atualizar o cadastro em `api/_lib/cupons.js` e a lista permitida em `public.reservar_cupom`.
