@@ -1,8 +1,9 @@
 import { useId, useState } from "react";
 import { Link } from "react-router-dom";
-import { ShoppingCart, Pencil, Tag, Box, ChevronLeft, ChevronRight } from "lucide-react";
+import { ShoppingCart, Pencil, Tag, Box, Snowflake, ChevronLeft, ChevronRight } from "lucide-react";
 import "./CardProduto.css";
 import { produtoPersonalizado } from "../lib/produtoPersonalizado.js";
+import { produtoEspecial } from "../lib/categorias.js";
 import { useCarrinho } from "../context/CarrinhoContext";
 
 export default function CardProduto({ produto }) {
@@ -103,6 +104,15 @@ export default function CardProduto({ produto }) {
             <span className="selo-parametrico-texto" aria-hidden="true">Paramétrico</span>
           </span>
         )}
+        {produtoEspecial(produto) && (
+          <span
+            className={`selo-especial${produtoPersonalizado(produto) ? " selo-especial--abaixo" : ""}`}
+            aria-label="Especial Natal 2026"
+          >
+            <Snowflake size={13} aria-hidden="true" />
+            <span className="selo-especial-texto" aria-hidden="true">Natal 2026</span>
+          </span>
+        )}
       </div>
 
       {/* Informações */}
@@ -138,7 +148,7 @@ export default function CardProduto({ produto }) {
             )}
           </div>
 
-          {produto.esgotado ? null : (!produto.exigePersonalizacao && !produto.personalizador3d && (!produto.opcoes || produto.opcoes.length === 0)) ? (
+          {produto.esgotado ? null : (!produto.exigePersonalizacao && !produto.multiplaPersonalizacao && !produto.personalizador3d && (!produto.opcoes || produto.opcoes.length === 0)) ? (
             <button
               onClick={adicionarAoCarrinho}
               aria-label={`Adicionar ${produto.nome} ao carrinho`}

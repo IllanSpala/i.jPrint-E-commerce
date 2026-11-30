@@ -1539,6 +1539,147 @@ export const produtos = [
     personalizacao3d: false, exigePersonalizacao: true,
     descricao: 'Quadro Hueforge personalizado gerado a partir de uma foto enviada pelo cliente, impresso em até 4 cores PLA, contendo 24x24mm',
     dimensoes: '24x24x2', peso_gramas: 150
+  },
+  {
+    ativo: true,
+    id: 83,
+    nome: 'Ornamento Decorativo — Feliz Natal',
+    preco: 24.90,
+    imagem: '/produtos/ORNAMENTO_FELIZ_NATAL.png',
+    imagens: ['/produtos/ORNAMENTO_FELIZ_NATAL.png'],
+    categoria: 'Especial',
+    exigePersonalizacao: false,
+    opcoes: [
+      { nome: 'Vermelho', esgotado: false },
+      { nome: 'Verde Sálvia', esgotado: false },
+      { nome: 'Branco', esgotado: false },
+      { nome: 'Bege', esgotado: false },
+      { nome: 'Preto', esgotado: false }
+    ],
+    descricao: 'Ornamento decorativo "Feliz Natal" com floco de neve em destaque, impresso em PLA Premium. Peça de mesa autoportante com 14 cm de altura, ideal para aparadores, estantes e mesas natalinas. Escolha sua cor favorita.',
+    peso_gramas: 55,
+    dimensoes: '132x14x140'
+  },
+  {
+    ativo: true,
+    id: 84,
+    nome: 'Ornamento Decorativo — Papai Noel Minimalista',
+    preco: 27.90,
+    imagem: '/produtos/ORNAMENTO_PAPAI_NOEL.png',
+    imagens: ['/produtos/ORNAMENTO_PAPAI_NOEL.png'],
+    categoria: 'Especial',
+    exigePersonalizacao: false,
+    opcoes: [
+      { nome: 'Off-White', esgotado: false },
+      { nome: 'Bege', esgotado: false },
+      { nome: 'Verde Sálvia', esgotado: false },
+      { nome: 'Vermelho', esgotado: false },
+      { nome: 'Branco', esgotado: false }
+    ],
+    descricao: 'Ornamento decorativo Papai Noel minimalista com textura canelada e saco de presentes, impresso em PLA Premium com 8 cm de altura. Valor referente a 1 unidade — escolha a cor desejada ou combine cores para compor o conjunto.',
+    peso_gramas: 45,
+    dimensoes: '67x62x80'
+  },
+  {
+    ativo: true,
+    id: 85,
+    nome: 'Ornamento Decorativo — Quebra-Nozes',
+    preco: 27.90,
+    imagem: '/produtos/ORNAMENTO_QUEBRA_NOZES.png',
+    imagens: ['/produtos/ORNAMENTO_QUEBRA_NOZES.png'],
+    categoria: 'Especial',
+    exigePersonalizacao: false,
+    opcoes: [
+      { nome: 'Vermelho', esgotado: false },
+      { nome: 'Verde Sálvia', esgotado: false },
+      { nome: 'Bege', esgotado: false },
+      { nome: 'Branco', esgotado: false },
+      { nome: 'Dourado', esgotado: false },
+      { nome: 'Preto', esgotado: false }
+    ],
+    descricao: 'Ornamento decorativo Quebra-Nozes em estilo contemporâneo canelado, impresso em PLA Premium com base integrada e cerca de 21 cm de altura montado. Valor referente a 1 unidade — escolha a cor para compor sua decoração de Natal.',
+    peso_gramas: 105,
+    dimensoes: '70x50x210'
+  },
+  {
+    ativo: true,
+    id: 86,
+    nome: 'Rena Decorativa Canelada',
+    preco: 27.90,
+    imagem: '/produtos/ORNAMENTO_RENA_DECORATIVA.png',
+    imagens: ['/produtos/ORNAMENTO_RENA_DECORATIVA.png'],
+    categoria: 'Especial',
+    exigePersonalizacao: false,
+    opcoes: [
+      { nome: 'Vermelho', esgotado: false },
+      { nome: 'Verde Sálvia', esgotado: false },
+      { nome: 'Bege', esgotado: false },
+      { nome: 'Branco', esgotado: false },
+      { nome: 'Dourado', esgotado: false },
+      { nome: 'Preto', esgotado: false }
+    ],
+    descricao: 'Rena decorativa minimalista com design canelado e chifres delicados, impressa em PLA Premium com 13,5 cm de altura. Valor referente a 1 unidade — selecione a cor desejada ou adicione cores variadas para montar o trio.',
+    peso_gramas: 40,
+    dimensoes: '46x47x135'
+  },
+  {
+    ativo: true,
+    id: 87,
+    nome: 'Tigela do Papai Noel',
+    preco: 89.90,
+    imagem: '/produtos/TIGELA_PAPAI_NOEL.png',
+    imagens: ['/produtos/TIGELA_PAPAI_NOEL.png'],
+    categoria: 'Especial',
+    exigePersonalizacao: false,
+    descricao: 'Tigela decorativa temática do Papai Noel com botas, cinto e fivela, impressa em PLA Premium multicolorido (4 cores). Ideal para servir biscoitos, balas, castanhas ou decorar a mesa natalina. Não indicada para micro-ondas ou lava-louças.',
+    peso_gramas: 80,
+    dimensoes: '102x102x81'
+  },
+  {
+    ativo: true,
+    id: 88,
+    nome: 'Enfeite de Natal Editável com Nome',
+    preco: 14.90,
+    imagem: '/produtos/ENFEITE_NATAL_EDITAVEL.png',
+    imagens: ['/produtos/ENFEITE_NATAL_EDITAVEL.png'],
+    categoria: 'Especial',
+    exigePersonalizacao: false,
+    multiplaPersonalizacao: true,
+    opcoes: [
+      { nome: 'Vermelho e Branco', esgotado: false },
+      { nome: 'Verde e Branco', esgotado: false },
+      { nome: 'Preto e Branco', esgotado: false },
+      { nome: 'Preto e Vermelho', esgotado: false }
+    ],
+    descricao: 'Enfeite de árvore de Natal circular com flocos de neve e nome personalizado, impresso em PLA Premium em duas cores com argola para pendurar. Escolha a combinação de cores, a quantidade e informe o nome desejado para cada unidade.',
+    peso_gramas: 15,
+    dimensoes: '90x95x5'
+  },
+  {
+    ativo: true,
+    id: 89,
+    nome: 'Porta Suco — Toy Story',
+    preco: 39.90,
+    imagem: '/produtos/PORTA_SUCO_TOY_STORY.png',
+    imagens: ['/produtos/PORTA_SUCO_TOY_STORY.png', '/pronta-entrega/porta_suco_toy_story_real.png'],
+    categoria: 'Acessórios',
+    exigePersonalizacao: false,
+    descricao: 'Porta-suco temático de Toy Story em formato de baldinho com alça e logo em relevo, impresso em PLA Premium multicolorido. Compatível com caixinhas de suco de 200 ml — ideal para crianças e fãs da franquia (não acompanha a caixinha de suco).',
+    peso_gramas: 95,
+    dimensoes: '85x80x105'
+  },
+  {
+    ativo: true,
+    id: 90,
+    nome: 'Conjuntinho Natalino',
+    preco: 89.90,
+    imagem: '/produtos/CONJUNTINHO_NATALINO.png',
+    imagens: ['/produtos/CONJUNTINHO_NATALINO.png', '/pronta-entrega/conjuntinho_natalino_real.png'],
+    categoria: 'Especial',
+    exigePersonalizacao: false,
+    descricao: 'Conjunto decorativo de Natal completo impresso em PLA Premium multicolorido. Acompanha 1 bandeja oval canelada marrom, 1 árvore de Natal verde canelada, 1 Papai Noel com textura tricotada e 1 rena com textura tricotada.',
+    peso_gramas: 190,
+    dimensoes: '210x90x135'
   }
 ].map(produto => ({
   ...produto,

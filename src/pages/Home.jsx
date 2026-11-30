@@ -6,7 +6,7 @@ import { supabase } from "../lib/supabase";
 import CardProduto from "../components/CardProduto";
 import PromoCarousel from "../components/PromoCarousel";
 import { produtoAtivo } from '../lib/produtoAtivo.js';
-import { CATEGORIAS } from '../lib/categorias.js';
+import { categoriasVisiveis } from '../lib/categorias.js';
 import { produtos as produtosLocais } from "../data/produtos";
 import { normalizarProduto } from "../lib/normalizarProduto";
 
@@ -16,14 +16,18 @@ import { Link, useSearchParams } from "react-router-dom";
 export default function Home() {
   const [params, setParams] = useSearchParams();
   const prontaEntrega = params.get("secao") !== "catalogo";
+  const categoriaParam = params.get("categoria");
   const [produtos, setProdutos] = useState([]);
   const [prontas, setProntas] = useState([]);
   const [carregandoProntas, setCarregandoProntas] = useState(true);
   const [erroProntas, setErroProntas] = useState(false);
-  const categorias = ['Todos', ...(prontaEntrega ? [...new Set(pecasProntas.map(p => p.categoria))] : CATEGORIAS)];
+  const categoriasCatalogo = categoriasVisiveis(produtos);
+  const temEspecial = categoriasCatalogo.includes('Especial');
+  const categorias = ['Todos', ...(prontaEntrega ? [...new Set(prontas.map(p => p.categoria))] : categoriasCatalogo)];
+  const categoriasAssinatura = categorias.join('|');
   const [isLoading, setIsLoading] = useState(true);
 
-  const [categoriaAtiva, setCategoriaAtiva] = useState("Todos");
+  const [categoriaAtiva, setCategoriaAtiva] = useState(() => categoriaParam || "Todos");
   const [ordenacao, setOrdenacao] = useState("Padrao");
   const [buscaAberta, setBuscaAberta] = useState(false);
   const [termoBusca, setTermoBusca] = useState("");
@@ -65,6 +69,29 @@ export default function Home() {
     return () => { montado = false; window.removeEventListener('focus', atualizar); };
   }, [prontaEntrega]);
 
+  const carregandoSecao = prontaEntrega ? carregandoProntas : isLoading;
+
+  useEffect(() => {
+    if (!categoriaParam) return;
+    setCategoriaAtiva(categoriaParam);
+    setTermoBusca("");
+    const secaoCatalogo = document.getElementById("catalogo");
+    if (secaoCatalogo) {
+      secaoCatalogo.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [categoriaParam, prontaEntrega]);
+
+  useEffect(() => {
+    if (!carregandoSecao && categoriaAtiva !== "Todos" && !categorias.includes(categoriaAtiva)) {
+      setCategoriaAtiva("Todos");
+      if (params.get("categoria")) {
+        const proximos = new URLSearchParams(params);
+        proximos.delete("categoria");
+        setParams(proximos, { replace: true });
+      }
+    }
+  }, [carregandoSecao, categoriasAssinatura, categoriaAtiva]);
+
   useEffect(() => {
     if (buscaAberta) inputRef.current?.focus();
   }, [buscaAberta]);
@@ -86,6 +113,14 @@ export default function Home() {
     document.documentElement.dataset.vitrineTema = prontaEntrega ? 'salvia' : 'areia';
     return () => { delete document.documentElement.dataset.vitrineTema; };
   }, [prontaEntrega]);
+
+  function selecionarCategoria(cat) {
+    setCategoriaAtiva(cat);
+    const proximos = new URLSearchParams(params);
+    if (cat === "Todos") proximos.delete("categoria");
+    else proximos.set("categoria", cat);
+    setParams(proximos, { replace: true });
+  }
 
   function mudarSecao(pronta) {
     setCategoriaAtiva('Todos');
@@ -135,7 +170,7 @@ export default function Home() {
     <main className={`pt-24 pb-16 px-4 max-w-7xl mx-auto ${prontaEntrega ? "catalogo-salvia" : ""}`}>
 
       <div className="mb-6 md:mb-8">
-        <PromoCarousel prontaEntrega={prontaEntrega} />
+        <PromoCarousel prontaEntrega={prontaEntrega} temEspecial={temEspecial} />
       </div>
 
       <div className="catalogo-controles">
@@ -166,7 +201,7 @@ export default function Home() {
           {categorias.map((cat) => (
             <button
               key={cat}
-              onClick={() => setCategoriaAtiva(cat)}
+              onClick={() => selecionarCategoria(cat)}
               className={`px-4 py-1.5 rounded text-xs font-medium uppercase tracking-wider border transition-all duration-200 ${
                 categoriaAtiva === cat
                   ? "bg-sand-400 border-sand-400 text-zinc-950"
@@ -290,7 +325,7 @@ export default function Home() {
             <button
               key={cat}
               onClick={() => { 
-                setCategoriaAtiva(cat); 
+                selecionarCategoria(cat); 
                 setMenuCategoriasAberto(false); 
               }}
               className={`text-left px-4 py-3 rounded-lg text-xs font-bold uppercase tracking-wider border transition-all duration-200 ${

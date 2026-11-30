@@ -3,6 +3,7 @@ export function produtoPersonalizado(produto) {
   return Boolean(
     categorias.includes('Personalizados') ||
     produto.exigePersonalizacao ||
+    produto.multiplaPersonalizacao ||
     produto.personalizador3d ||
     produto.isPagamentoPersonalizado
   );

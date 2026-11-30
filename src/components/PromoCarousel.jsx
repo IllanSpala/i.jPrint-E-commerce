@@ -17,8 +17,8 @@ const slides = [
     salviaImage: "/banners/banner_natal_salvia.png",
     mobileImage: null,
     salviaMobileImage: null,
-    alt: "5% de desconto especial de Natal com o cupom NATAL5",
-    href: null,
+    alt: "5% de desconto especial de Natal com o cupom NATAL5 — ver coleção Especial Natal 2026",
+    href: "/catalogo?secao=catalogo&categoria=Especial",
   },
   {
     id: 1,
@@ -40,7 +40,7 @@ const slides = [
   },
 ];
 
-export default function PromoCarousel({ prontaEntrega = false }) {
+export default function PromoCarousel({ prontaEntrega = false, temEspecial = true }) {
   const focusClass = prontaEntrega
     ? "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#cad7ce]"
     : "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sand-400";
@@ -106,6 +106,8 @@ export default function PromoCarousel({ prontaEntrega = false }) {
         );
         const linkClass = `block h-full w-full ${focusClass}`;
 
+        const slideHref = slide.id === 3 && !temEspecial ? null : slide.href;
+
         return (
           <div
             key={slide.id}
@@ -115,11 +117,11 @@ export default function PromoCarousel({ prontaEntrega = false }) {
             aria-hidden={!isActive}
             className={`absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none ${isActive ? "opacity-100" : "pointer-events-none opacity-0"}`}
           >
-            {slide.href ? (
-              /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(slide.href) ? (
-                <a href={slide.href} tabIndex={isActive ? 0 : -1} className={linkClass}>{image}</a>
+            {slideHref ? (
+              /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(slideHref) ? (
+                <a href={slideHref} tabIndex={isActive ? 0 : -1} className={linkClass}>{image}</a>
               ) : (
-                <Link to={slide.href} tabIndex={isActive ? 0 : -1} className={linkClass}>{image}</Link>
+                <Link to={slideHref} tabIndex={isActive ? 0 : -1} className={linkClass}>{image}</Link>
               )
             ) : image}
           </div>
