@@ -135,7 +135,7 @@ export default function Home() {
     <main className={`pt-24 pb-16 px-4 max-w-7xl mx-auto ${prontaEntrega ? "catalogo-salvia" : ""}`}>
 
       <div className="mb-6 md:mb-8">
-        <PromoCarousel />
+        <PromoCarousel prontaEntrega={prontaEntrega} />
       </div>
 
       <div className="catalogo-controles">

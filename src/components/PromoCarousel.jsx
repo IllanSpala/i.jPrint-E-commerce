@@ -12,24 +12,38 @@ const slides = [
     href: null,
   }, */
   {
+    id: 3,
+    image: "/banners/banner_natal.png",
+    salviaImage: "/banners/banner_natal_salvia.png",
+    mobileImage: null,
+    salviaMobileImage: null,
+    alt: "5% de desconto especial de Natal com o cupom NATAL5",
+    href: null,
+  },
+  {
     id: 1,
     image: "/banners/banner_cliente_novo.png",
+    salviaImage: "/banners/banner_cliente_novo_salvia.png",
     mobileImage: null,
+    salviaMobileImage: null,
     alt: "10% de desconto na primeira compra com o cupom COMPRE.IJ",
     href: null,
   },
   {
     id: 2,
-    image: "/banners/banner_envio.png ",
+    image: "/banners/banner_envio.png",
+    salviaImage: "/banners/banner_envio_salvia.png",
     mobileImage: null,
+    salviaMobileImage: null,
     alt: "Envios para todo Brasil - Parcelamento em ate 12x",
     href: null,
   },
 ];
 
-const focusClass = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sand-400";
-
-export default function PromoCarousel() {
+export default function PromoCarousel({ prontaEntrega = false }) {
+  const focusClass = prontaEntrega
+    ? "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#cad7ce]"
+    : "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sand-400";
   const [activeIndex, setActiveIndex] = useState(0);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -62,7 +76,9 @@ export default function PromoCarousel() {
       role="region"
       aria-label="Banners promocionais"
       aria-roledescription={hasMultipleSlides ? "carrossel" : undefined}
-      className="relative h-[110px] w-full overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 sm:h-[135px] md:h-auto md:aspect-[5/1]"
+      className={`relative h-[110px] w-full overflow-hidden rounded-xl border transition-colors duration-300 sm:h-[135px] md:h-auto md:aspect-[5/1] ${
+        prontaEntrega ? "border-[#526658] bg-[#18201b]" : "border-zinc-800 bg-zinc-950"
+      }`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocusCapture={() => setFocused(true)}
@@ -72,11 +88,13 @@ export default function PromoCarousel() {
     >
       {slides.map((slide, index) => {
         const isActive = index === activeIndex;
+        const desktopSrc = prontaEntrega && slide.salviaImage ? slide.salviaImage : slide.image;
+        const mobileSrc = prontaEntrega && slide.salviaMobileImage ? slide.salviaMobileImage : slide.mobileImage;
         const image = (
           <picture className="block h-full w-full">
-            {slide.mobileImage && <source media="(max-width: 767px)" srcSet={slide.mobileImage} />}
+            {mobileSrc && <source media="(max-width: 767px)" srcSet={mobileSrc} />}
             <img
-              src={slide.image}
+              src={desktopSrc}
               alt={slide.alt}
               width="1920"
               height="384"
@@ -114,7 +132,7 @@ export default function PromoCarousel() {
             type="button"
             aria-label="Slide anterior"
             onClick={() => navigate(-1)}
-            className={`absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-zinc-950/50 text-zinc-300 backdrop-blur-sm hover:bg-zinc-950/70 hover:text-sand-400 md:left-3 md:h-10 md:w-10 ${focusClass}`}
+            className={`absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-zinc-950/50 text-zinc-300 backdrop-blur-sm hover:bg-zinc-950/70 ${prontaEntrega ? "hover:text-[#cad7ce]" : "hover:text-sand-400"} md:left-3 md:h-10 md:w-10 ${focusClass}`}
           >
             <ChevronLeft size={20} aria-hidden="true" />
           </button>
@@ -122,7 +140,7 @@ export default function PromoCarousel() {
             type="button"
             aria-label="Próximo slide"
             onClick={() => navigate(1)}
-            className={`absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-zinc-950/50 text-zinc-300 backdrop-blur-sm hover:bg-zinc-950/70 hover:text-sand-400 md:right-3 md:h-10 md:w-10 ${focusClass}`}
+            className={`absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-zinc-950/50 text-zinc-300 backdrop-blur-sm hover:bg-zinc-950/70 ${prontaEntrega ? "hover:text-[#cad7ce]" : "hover:text-sand-400"} md:right-3 md:h-10 md:w-10 ${focusClass}`}
           >
             <ChevronRight size={20} aria-hidden="true" />
           </button>
@@ -136,7 +154,7 @@ export default function PromoCarousel() {
                 onClick={() => setActiveIndex(index)}
                 className={`flex h-6 w-6 items-center justify-center rounded-full ${focusClass}`}
               >
-                <span className={`h-1.5 rounded-full ${index === activeIndex ? "w-4 bg-sand-400" : "w-1.5 bg-white/30"}`} />
+                <span className={`h-1.5 rounded-full transition-colors ${index === activeIndex ? (prontaEntrega ? "w-4 bg-[#cad7ce]" : "w-4 bg-sand-400") : "w-1.5 bg-white/30"}`} />
               </button>
             ))}
           </div>

@@ -118,5 +118,26 @@ await verificar('falha comprovada é excluída junto com reserva de cupom', () =
   assert.equal((await db.query(`select pedido_id from cupons_reservados where pedido_id='${admin}'`)).rows.length, 0);
   assert.equal((await db.query(`select excluir_pedido_sem_cobranca('${admin}') as ok`)).rows[0].ok, false);
 }));
+const cuponsUsoUnico = await readFile(new URL('../supabase/cupons_uso_unico.sql', import.meta.url), 'utf8');
+await db.exec(cuponsUsoUnico);
+await db.exec(cuponsUsoUnico); // reexecução segura
+await verificar('cupons_utilizados e reservar_cupom restritos ao servidor', async () => {
+  for (const role of ['anon', 'authenticated']) await como(role, a, async () => {
+    await assert.rejects(db.query('select * from cupons_utilizados'));
+    await assert.rejects(db.query(`select reservar_cupom('${a}','${admin}','NATAL5')`));
+  });
+});
+await verificar('NATAL5 permite uso único por conta mesmo após compra anterior e bloqueia segundo uso', () => como('service_role', '', async () => {
+  const p1 = '00000000-0000-4000-8000-000000000011';
+  const p2 = '00000000-0000-4000-8000-000000000012';
+  const p3 = '00000000-0000-4000-8000-000000000013';
+  assert.equal((await db.query(`select reservar_cupom('${a}','${p1}','NATAL5') as r`)).rows[0].r, 'reservado');
+  assert.equal((await db.query(`select reservar_cupom('${a}','${p2}','NATAL5') as r`)).rows[0].r, 'ja_reservado');
+  await db.query(`insert into pedidos(id,user_id,status,total,cupom_codigo) values('${p1}','${a}','Pago',95,'NATAL5')`);
+  await db.query(`delete from cupons_reservados where pedido_id='${p1}'`);
+  assert.equal((await db.query(`select reservar_cupom('${a}','${p3}','NATAL5') as r`)).rows[0].r, 'ja_utilizado');
+  assert.equal((await db.query(`select reservar_cupom('${b}','${p2}','COMPRE.IJ') as r`)).rows[0].r, 'reservado');
+  assert.equal((await db.query(`select reservar_cupom('${b}','${p3}','NATAL5') as r`)).rows[0].r, 'reservado');
+}));
 console.log(`${verificacoes} cenários SQL aprovados em PostgreSQL isolado.`);
 await db.close();

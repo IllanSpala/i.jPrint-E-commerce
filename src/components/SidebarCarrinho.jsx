@@ -43,7 +43,7 @@ export default function SidebarCarrinho() {
     event.preventDefault();
     setErroCupom("");
     if (!user) {
-      setErroCupom("Entre na sua conta para validar o cupom de primeira compra.");
+      setErroCupom("Entre na sua conta para validar o cupom de desconto.");
       return;
     }
     const consulta = ++consultaCupom.current;
@@ -454,7 +454,7 @@ export default function SidebarCarrinho() {
                 )}
               </div>
               <p id="cupom-mensagem" role="status" className={`text-xs ${erroCupom ? 'text-red-400' : 'text-zinc-400'}`}>
-                {erroCupom || (cupomAplicado ? `${cupomAplicado.codigo} aplicado: ${cupomAplicado.percentual}% de desconto nos itens. Frete não incluído.` : 'COMPRE.IJ: 10% na primeira compra. Após alterar os itens, aplique novamente.')}
+                {erroCupom || (cupomAplicado ? `${cupomAplicado.codigo} aplicado: ${cupomAplicado.percentual}% de desconto nos itens. Frete não incluído.` : 'COMPRE.IJ: 10% na primeira compra · NATAL5: 5% (uso único por conta). Após alterar os itens, aplique novamente.')}
               </p>
             </form>
           )}
