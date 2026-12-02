@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { criarHandlerFilamentArt } from '../api/filament-art.js';
 import { availableColors, matchStockColor, validateStockSelection } from '../src/lib/filament-art/stockColors.js';
 import { imagePalette, recolorPixels, validateImagePreview } from '../src/lib/filament-art/previewColors.js';
 const rows = [{id:'white',in_stock:true,profile:{name:'Branco',hex:'#ffffff',material:'PLA'}},{id:'red',in_stock:false,profile:{name:'Vermelho',hex:'#ff0000',material:'PLA'}}];
@@ -41,4 +42,51 @@ test('palette preserves solid source colors despite shading and antialiasing',()
  assert.equal(palette.length,4);
  assert.ok(palette.includes('#ff0000'));
  assert.deepEqual(new Set(palette),new Set(['#ff0000','#ffffff','#000000','#ffdc00']));
+});
+
+test('delete-stock-color exige admin, valida id e remove cor cadastrada', async () => {
+ const stored = new Map([['preto-pla', { id: 'preto-pla', in_stock: true }]]);
+ function makeHandler(isAdmin) {
+  const db = {
+   auth: { getUser: async () => ({ data: { user: { id: 'admin-1' } } }) },
+   from(table) {
+    return {
+     select() { return this; },
+     delete() { this.deleting = true; return this; },
+     eq(_, value) {
+      if (this.deleting && table === 'filament_art_profiles') {
+       stored.delete(value);
+       return Promise.resolve({ error: null });
+      }
+      this.id = value;
+      return this;
+     },
+     async maybeSingle() {
+      if (table === 'loja_admins') return { data: isAdmin ? { user_id: 'admin-1' } : null, error: null };
+      return { data: stored.get(this.id) || null, error: null };
+     },
+    };
+   },
+  };
+  return criarHandlerFilamentArt(() => db, async () => {});
+ }
+
+ async function invoke(handler, body) {
+  const res = { status(code) { this.code = code; return this; }, json(data) { this.data = data; return this; } };
+  await handler({ method: 'POST', headers: { authorization: 'Bearer ok' }, body }, res);
+  return res;
+ }
+
+ const denied = await invoke(makeHandler(false), { action: 'delete-stock-color', id: 'preto-pla' });
+ assert.equal(denied.code, 403);
+ assert.equal(stored.has('preto-pla'), true);
+
+ const invalid = await invoke(makeHandler(true), { action: 'delete-stock-color', id: 'INVALID ID!' });
+ assert.equal(invalid.code, 422);
+ assert.equal(stored.has('preto-pla'), true);
+
+ const ok = await invoke(makeHandler(true), { action: 'delete-stock-color', id: 'preto-pla' });
+ assert.equal(ok.code, 200);
+ assert.deepEqual(ok.data, { deleted: true, id: 'preto-pla' });
+ assert.equal(stored.has('preto-pla'), false);
 });

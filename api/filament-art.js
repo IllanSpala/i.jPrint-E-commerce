@@ -49,6 +49,15 @@ return async function handler(req,res) {
       if(saved.error) throw new Error('Não foi possível salvar a cor.');
       return res.status(200).json({id,profile,in_stock:inStock});
     }
+    if (req.body?.action === 'delete-stock-color') {
+      const admin = await db.from('loja_admins').select('user_id').eq('user_id',user.id).maybeSingle();
+      if (admin.error || !admin.data) return res.status(403).json({error:'Acesso restrito à administração.'});
+      const id = req.body?.id;
+      if (typeof id !== 'string' || !/^[a-z0-9_-]{1,80}$/.test(id)) return res.status(422).json({error:'Identificador de cor inválido.'});
+      const removed = await db.from('filament_art_profiles').delete().eq('id',id);
+      if (removed.error) throw new Error('Não foi possível remover a cor.');
+      return res.status(200).json({deleted:true,id});
+    }
     if (req.body?.action === 'save-profile') {
       const admin = await db.from('loja_admins').select('user_id').eq('user_id',user.id).maybeSingle();
       if (admin.error || !admin.data) return res.status(403).json({error:'Acesso restrito à administração.'});
