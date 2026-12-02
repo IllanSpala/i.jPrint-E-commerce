@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Clock, Pencil, Plus, Scale, Search, Trash2, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Clock, FileCode2, Pencil, Plus, Scale, Search, Trash2, X } from 'lucide-react';
 import { creDb } from '../../lib/cre/db.js';
+import { matchBambuFilaments, parseBambuFile } from '../../lib/cre/bambuParser.js';
 import {
   cashDate,
   formatDate,
@@ -34,6 +35,8 @@ export default function HistoricoTab({ reloadKey }) {
   const [selectedFilId, setSelectedFilId] = useState('');
   const [selectedPeso, setSelectedPeso] = useState('');
   const [saving, setSaving] = useState(false);
+  const [importingBambu, setImportingBambu] = useState(false);
+  const bambuInputRef = useRef(null);
 
   async function loadAll() {
     setLoading(true);
@@ -162,6 +165,40 @@ export default function HistoricoTab({ reloadKey }) {
     setModalOpen(true);
   }
 
+  async function handleImportBambuToHistory(file) {
+    if (!file) return;
+    setImportingBambu(true);
+    setError('');
+    try {
+      const parsed = await parseBambuFile(file);
+      const matched = matchBambuFilaments(parsed.filaments, activeFilamentos);
+      setEditingId(null);
+      setDataImp(cashDate());
+      setNomePeca(parsed.name || '');
+      setDurH(String(parsed.hours || 0).padStart(2, '0'));
+      setDurM(String(parsed.minutes || 0).padStart(2, '0'));
+      setStatus('Sucesso');
+      setCurrentFils(
+        matched
+          .filter((m) => m.matchedFilamentId)
+          .map((m) => {
+            const fil = filMap[m.matchedFilamentId];
+            return {
+              id: fil ? fil.id : m.matchedFilamentId,
+              cor: fil?.cor || m.colorHint || m.material || '—',
+              peso: m.totalGrams || 0,
+            };
+          })
+      );
+      setSelectedPeso('');
+      setModalOpen(true);
+    } catch (err) {
+      setError(err.message || 'Falha ao importar arquivo do Bambu Studio.');
+    } finally {
+      setImportingBambu(false);
+    }
+  }
+
   function openEdit(h) {
     const dur = parseDuracao(h.tempo_impressao);
     setEditingId(h.id);
@@ -260,14 +297,36 @@ export default function HistoricoTab({ reloadKey }) {
             </h3>
             <p className="text-xs text-zinc-400">{filtered.length} registro(s)</p>
           </div>
-          <button
-            type="button"
-            onClick={openAdd}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-sand-400 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-zinc-950 hover:bg-sand-300"
-          >
-            <Plus size={15} />
-            Registro Manual
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <input
+              ref={bambuInputRef}
+              type="file"
+              accept=".gcode,.gco,.3mf"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = '';
+                if (f) handleImportBambuToHistory(f);
+              }}
+              className="hidden"
+            />
+            <button
+              type="button"
+              disabled={importingBambu}
+              onClick={() => bambuInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 hover:border-sand-400 hover:text-sand-300 disabled:opacity-40"
+            >
+              <FileCode2 size={14} />
+              {importingBambu ? 'Lendo…' : 'Importar .gcode / .3mf'}
+            </button>
+            <button
+              type="button"
+              onClick={openAdd}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-sand-400 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-zinc-950 hover:bg-sand-300"
+            >
+              <Plus size={15} />
+              Registro Manual
+            </button>
+          </div>
         </div>
 
         {error && (
