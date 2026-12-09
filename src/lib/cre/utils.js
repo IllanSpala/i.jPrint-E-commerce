@@ -88,6 +88,83 @@ export function isAccountItem(item) {
   );
 }
 
+export const EXTERNAL_PAYER_PRESETS = ['Illan', 'Jheimmys'];
+
+export function isExternalPayment(item) {
+  if (!item || typeof item !== 'object') return false;
+  const flag = item.pago_fora_caixa;
+  if (flag !== undefined && flag !== null && flag !== '') {
+    if (typeof flag === 'boolean') return flag;
+    if (typeof flag === 'number') return flag === 1;
+    const normalized = String(flag).trim().toLowerCase();
+    if (normalized === 'true' || normalized === '1') return true;
+    if (normalized === 'false' || normalized === '0') return false;
+  }
+  return Boolean(String(item.pago_por || '').trim());
+}
+
+export function getExternalPayer(item) {
+  if (!isExternalPayment(item)) return '';
+  const raw = String(item?.pago_por || '').trim();
+  return raw || 'Externo';
+}
+
+export function parseExternalPaymentForm(item) {
+  if (!isExternalPayment(item)) {
+    return { externalChoice: '', externalCustom: '' };
+  }
+  const payer = String(item?.pago_por || '').trim();
+  const preset = EXTERNAL_PAYER_PRESETS.find(
+    (name) => name.toLowerCase() === payer.toLowerCase()
+  );
+  if (preset) {
+    return { externalChoice: preset, externalCustom: '' };
+  }
+  return { externalChoice: 'Outro', externalCustom: payer };
+}
+
+export function resolveExternalPayment(externalChoice, externalCustom = '') {
+  if (!externalChoice) {
+    return { pago_fora_caixa: false, pago_por: '' };
+  }
+  if (externalChoice === 'Outro') {
+    const custom = String(externalCustom || '').trim();
+    return { pago_fora_caixa: Boolean(custom), pago_por: custom };
+  }
+  return { pago_fora_caixa: true, pago_por: String(externalChoice).trim() };
+}
+
+export function summarizeCashEntries(entries, { includeExternal = false } = {}) {
+  let totalRec = 0;
+  let totalDespCaixa = 0;
+  let totalDespExterno = 0;
+
+  for (const e of entries) {
+    if (e.type === 'receita') {
+      totalRec += e.value;
+    } else if (e.type === 'despesa') {
+      const absVal = Math.abs(e.value);
+      if (e.external) {
+        totalDespExterno += absVal;
+      } else {
+        totalDespCaixa += absVal;
+      }
+    }
+  }
+
+  const totalDesp = includeExternal
+    ? totalDespCaixa + totalDespExterno
+    : totalDespCaixa;
+
+  return {
+    totalRec,
+    totalDesp,
+    totalDespCaixa,
+    totalDespExterno,
+    saldo: totalRec - totalDesp,
+  };
+}
+
 export function normalizePedidoStatus(st) {
   const s = (st || '').trim().toUpperCase();
   if (s === 'FINALIZADO') return 'FINALIZADO';

@@ -5,9 +5,14 @@ import {
   cashDate,
   compressImage,
   formatBRL,
+  getExternalPayer,
+  isExternalPayment,
   migrateFilamentPurchase,
+  parseExternalPaymentForm,
+  resolveExternalPayment,
 } from '../../lib/cre/utils.js';
 import CreMediaImage from './CreMediaImage.jsx';
+import ExternalPaymentSelector from './ExternalPaymentSelector.jsx';
 
 const PAGE_SIZE = 40;
 
@@ -20,6 +25,8 @@ const emptyForm = () => ({
   quantidade_comprada: '1',
   data_compra: cashDate(),
   status: 'Ativo',
+  externalChoice: '',
+  externalCustom: '',
 });
 
 export default function FilamentosTab({ reloadKey }) {
@@ -66,7 +73,7 @@ export default function FilamentosTab({ reloadKey }) {
     return items.filter((f) => {
       if (statusFilter !== 'all' && (f.status || 'Ativo') !== statusFilter) return false;
       if (q) {
-        const hay = `${f.marca || ''} ${f.material || ''} ${f.cor || ''} ${f.descricao || ''}`.toLowerCase();
+        const hay = `${f.marca || ''} ${f.material || ''} ${f.cor || ''} ${f.descricao || ''} ${f.pago_por || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -89,6 +96,7 @@ export default function FilamentosTab({ reloadKey }) {
       quantidade_comprada: String(fil.quantidade_comprada ?? 1),
       data_compra: fil.data_compra ? cashDate(fil.data_compra) : '',
       status: fil.status || 'Ativo',
+      ...parseExternalPaymentForm(fil),
     });
     setPhotoFile(null);
     setModalOpen(true);
@@ -99,6 +107,10 @@ export default function FilamentosTab({ reloadKey }) {
     const purchased = Number(form.quantidade_comprada);
     if (!Number.isInteger(purchased) || purchased < 1) {
       setError('Informe uma quantidade comprada inteira, de pelo menos 1 rolo.');
+      return;
+    }
+    if (form.externalChoice === 'Outro' && !form.externalCustom.trim()) {
+      setError('Informe quem realizou o pagamento externo.');
       return;
     }
 
@@ -118,6 +130,8 @@ export default function FilamentosTab({ reloadKey }) {
         caminho_foto = filename;
       }
 
+      const externalFields = resolveExternalPayment(form.externalChoice, form.externalCustom);
+
       const payload = {
         ...(previous || {}),
         id: previous ? previous.id : Date.now(),
@@ -131,6 +145,7 @@ export default function FilamentosTab({ reloadKey }) {
         quantidade_comprada: purchased,
         data_compra: form.data_compra || '',
         compra_versao: 1,
+        ...externalFields,
       };
 
       const saved = await creDb.put('filamentos', payload);
@@ -250,10 +265,16 @@ export default function FilamentosTab({ reloadKey }) {
             const rolos = parseInt(fil.quantidade_rolos, 10) || 0;
             const busy = busyId === fil.id;
             const nomeFilamento = `${fil.marca || ''} ${fil.material || ''}`.trim() || 'Filamento';
+            const external = isExternalPayment(fil);
+            const payer = getExternalPayer(fil);
             return (
               <li
                 key={fil.id}
-                className="flex flex-col overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950/80"
+                className={`flex flex-col overflow-hidden rounded-lg border ${
+                  external
+                    ? 'border-blue-500/60 bg-blue-950/25 ring-1 ring-blue-500/20'
+                    : 'border-zinc-800 bg-zinc-950/80'
+                }`}
               >
                 <div className="relative aspect-square w-full overflow-hidden bg-zinc-950">
                   <CreMediaImage
@@ -307,9 +328,25 @@ export default function FilamentosTab({ reloadKey }) {
                   >
                     {fil.cor || 'Sem cor'}
                   </h2>
+                  {external && (
+                    <div
+                      className="mt-1 inline-flex max-w-full items-center rounded border border-blue-400/40 bg-blue-500/20 px-1.5 py-0.5 text-[9px] font-bold text-blue-300"
+                      title={`Pago fora do caixa por ${payer}`}
+                    >
+                      <span className="truncate">Por fora: {payer}</span>
+                    </div>
+                  )}
 
-                  <div className="mt-auto space-y-1.5 border-t border-zinc-800/80 pt-1.5">
-                    <div className="truncate text-sm sm:text-base font-extrabold leading-none tracking-tight text-sand-300">
+                  <div
+                    className={`mt-auto space-y-1.5 border-t pt-1.5 ${
+                      external ? 'border-blue-500/30' : 'border-zinc-800/80'
+                    }`}
+                  >
+                    <div
+                      className={`truncate text-sm sm:text-base font-extrabold leading-none tracking-tight ${
+                        external ? 'text-blue-300' : 'text-sand-300'
+                      }`}
+                    >
                       {formatBRL(fil.preco_rolo)}
                     </div>
                     <div
@@ -463,6 +500,17 @@ export default function FilamentosTab({ reloadKey }) {
                 />
               </label>
             </div>
+
+            <ExternalPaymentSelector
+              choice={form.externalChoice}
+              customName={form.externalCustom}
+              onChangeChoice={(externalChoice) =>
+                setForm((f) => ({ ...f, externalChoice }))
+              }
+              onChangeCustomName={(externalCustom) =>
+                setForm((f) => ({ ...f, externalCustom }))
+              }
+            />
 
             <p className="text-[11px] text-zinc-500">
               O contador do card altera apenas o estoque. Para uma nova compra, cadastre um novo filamento.

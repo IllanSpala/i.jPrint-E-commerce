@@ -6,13 +6,18 @@ import {
   formatBRL,
   formatDuracao,
   getCanonicalColor,
+  getExternalPayer,
   isAccountItem,
+  isExternalPayment,
   migrateFilamentPurchase,
   normalizeMediaKey,
   normalizePedidoStatus,
   parseDuracao,
+  parseExternalPaymentForm,
   parsePeso,
+  resolveExternalPayment,
   sanitizeMediaKey,
+  summarizeCashEntries,
   validCashDate,
 } from '../src/lib/cre/utils.js';
 import {
@@ -221,4 +226,90 @@ test('resolução de mídia encontra fotos na raiz, em subpastas, com acentos, m
     await db.resolveMediaUrl('C:\\Docs\\src_media\\almoxarifado\\espatula.webp', 'almoxarifado'),
     'https://signed.example/almoxarifado/espatula.webp'
   );
+});
+
+test('pagamento externo (fora do caixa) normaliza Illan, Jheimmys, Outro, legado SQLite e reversão para caixa', () => {
+  assert.equal(isExternalPayment({}), false);
+  assert.equal(isExternalPayment({ pago_fora_caixa: false, pago_por: '' }), false);
+  assert.equal(isExternalPayment({ pago_fora_caixa: 'false', pago_por: 'Illan' }), false);
+  assert.equal(isExternalPayment({ pago_fora_caixa: true, pago_por: 'Illan' }), true);
+  assert.equal(isExternalPayment({ pago_fora_caixa: 'true', pago_por: 'Jheimmys' }), true);
+  assert.equal(isExternalPayment({ pago_fora_caixa: 1, pago_por: 'Carlos' }), true);
+  assert.equal(getExternalPayer({ pago_fora_caixa: true, pago_por: 'Illan' }), 'Illan');
+  assert.equal(getExternalPayer({ pago_fora_caixa: false, pago_por: '' }), '');
+
+  assert.deepEqual(parseExternalPaymentForm({ pago_fora_caixa: true, pago_por: 'illan' }), {
+    externalChoice: 'Illan',
+    externalCustom: '',
+  });
+  assert.deepEqual(parseExternalPaymentForm({ pago_fora_caixa: true, pago_por: 'Jheimmys' }), {
+    externalChoice: 'Jheimmys',
+    externalCustom: '',
+  });
+  assert.deepEqual(parseExternalPaymentForm({ pago_fora_caixa: true, pago_por: 'Maria' }), {
+    externalChoice: 'Outro',
+    externalCustom: 'Maria',
+  });
+  assert.deepEqual(parseExternalPaymentForm({ pago_fora_caixa: false, pago_por: '' }), {
+    externalChoice: '',
+    externalCustom: '',
+  });
+
+  assert.deepEqual(resolveExternalPayment('Illan'), { pago_fora_caixa: true, pago_por: 'Illan' });
+  assert.deepEqual(resolveExternalPayment('Outro', '  Sócio  '), {
+    pago_fora_caixa: true,
+    pago_por: 'Sócio',
+  });
+  assert.deepEqual(resolveExternalPayment('Outro', '   '), {
+    pago_fora_caixa: false,
+    pago_por: '',
+  });
+  assert.deepEqual(resolveExternalPayment(''), { pago_fora_caixa: false, pago_por: '' });
+
+  // Persistência em cre_filamentos via extra JSONB (adicionar e remover modificador em item antigo)
+  const markedRow = filamentToRow({
+    id: 1700000000001,
+    marca: '3D Lab',
+    material: 'PLA',
+    cor: 'Azul',
+    preco_rolo: 90,
+    quantidade_rolos: 1,
+    pago_fora_caixa: true,
+    pago_por: 'Jheimmys',
+  });
+  const restoredMarked = rowToFilament(markedRow);
+  assert.equal(isExternalPayment(restoredMarked), true);
+  assert.equal(getExternalPayer(restoredMarked), 'Jheimmys');
+
+  const clearedRow = filamentToRow({
+    ...restoredMarked,
+    pago_fora_caixa: false,
+    pago_por: '',
+  });
+  const restoredCleared = rowToFilament(clearedRow);
+  assert.equal(isExternalPayment(restoredCleared), false);
+  assert.equal(getExternalPayer(restoredCleared), '');
+});
+
+test('summarizeCashEntries exclui gastos pagos por fora por padrão e inclui no modo absoluto', () => {
+  const entries = [
+    { type: 'receita', value: 500, external: false },
+    { type: 'despesa', value: -120, external: false },
+    { type: 'despesa', value: -80, external: true, payer: 'Illan' },
+    { type: 'despesa', value: -50, external: true, payer: 'Jheimmys' },
+  ];
+
+  const defaultSummary = summarizeCashEntries(entries, { includeExternal: false });
+  assert.equal(defaultSummary.totalRec, 500);
+  assert.equal(defaultSummary.totalDesp, 120);
+  assert.equal(defaultSummary.totalDespCaixa, 120);
+  assert.equal(defaultSummary.totalDespExterno, 130);
+  assert.equal(defaultSummary.saldo, 380);
+
+  const absoluteSummary = summarizeCashEntries(entries, { includeExternal: true });
+  assert.equal(absoluteSummary.totalRec, 500);
+  assert.equal(absoluteSummary.totalDesp, 250);
+  assert.equal(absoluteSummary.totalDespCaixa, 120);
+  assert.equal(absoluteSummary.totalDespExterno, 130);
+  assert.equal(absoluteSummary.saldo, 250);
 });

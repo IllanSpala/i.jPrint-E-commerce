@@ -1,8 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, Pencil, Plus, Receipt, Search, Trash2, X } from 'lucide-react';
 import { creDb } from '../../lib/cre/db.js';
-import { compressImage, formatBRL, isAccountItem } from '../../lib/cre/utils.js';
+import {
+  compressImage,
+  formatBRL,
+  getExternalPayer,
+  isAccountItem,
+  isExternalPayment,
+  parseExternalPaymentForm,
+  resolveExternalPayment,
+} from '../../lib/cre/utils.js';
 import CreMediaImage from './CreMediaImage.jsx';
+import ExternalPaymentSelector from './ExternalPaymentSelector.jsx';
 
 const PAGE_SIZE = 48;
 
@@ -15,6 +24,8 @@ const emptyForm = (asAccount = false) => ({
   link_compra: '',
   quantidade: '',
   status: 'Ativo',
+  externalChoice: '',
+  externalCustom: '',
 });
 
 export default function AlmoxarifadoTab({ reloadKey }) {
@@ -76,7 +87,7 @@ export default function AlmoxarifadoTab({ reloadKey }) {
       if (isAccountItem(item)) return false;
       if (statusFilter !== 'all' && (item.status || 'Ativo') !== statusFilter) return false;
       if (q) {
-        const hay = `${item.nome || ''} ${item.categoria || ''} ${item.descricao || ''}`.toLowerCase();
+        const hay = `${item.nome || ''} ${item.categoria || ''} ${item.descricao || ''} ${item.pago_por || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -86,6 +97,13 @@ export default function AlmoxarifadoTab({ reloadKey }) {
   const accounts = useMemo(() => items.filter(isAccountItem), [items]);
   const accountsTotal = useMemo(
     () => accounts.reduce((sum, item) => sum + (Number(item.ultimo_valor) || 0), 0),
+    [accounts]
+  );
+  const accountsExternalTotal = useMemo(
+    () =>
+      accounts
+        .filter(isExternalPayment)
+        .reduce((sum, item) => sum + (Number(item.ultimo_valor) || 0), 0),
     [accounts]
   );
 
@@ -107,6 +125,7 @@ export default function AlmoxarifadoTab({ reloadKey }) {
       link_compra: item.link_compra || '',
       quantidade: item.quantidade || '',
       status: item.status || 'Ativo',
+      ...parseExternalPaymentForm(item),
     });
     setPhotoFile(null);
     setModalOpen(true);
@@ -114,6 +133,10 @@ export default function AlmoxarifadoTab({ reloadKey }) {
 
   async function handleSave(e) {
     e.preventDefault();
+    if (form.externalChoice === 'Outro' && !form.externalCustom.trim()) {
+      setError('Informe quem realizou o pagamento externo.');
+      return;
+    }
     setSaving(true);
     setError('');
     try {
@@ -130,6 +153,8 @@ export default function AlmoxarifadoTab({ reloadKey }) {
         caminho_foto = filename;
       }
 
+      const externalFields = resolveExternalPayment(form.externalChoice, form.externalCustom);
+
       const payload = {
         ...(existing || {}),
         id: existing ? existing.id : Date.now(),
@@ -142,6 +167,7 @@ export default function AlmoxarifadoTab({ reloadKey }) {
         status: form.status,
         quantidade_status: form.status,
         caminho_foto,
+        ...externalFields,
       };
 
       const saved = await creDb.put('ferramentas_insumos', payload);
@@ -179,10 +205,16 @@ export default function AlmoxarifadoTab({ reloadKey }) {
     const ativo = (item.status || 'Ativo') !== 'Esgotado';
     const busy = busyId === item.id;
     const safeLink = /^https?:\/\//i.test(item.link_compra || '') ? item.link_compra : null;
+    const external = isExternalPayment(item);
+    const payer = getExternalPayer(item);
     return (
       <li
         key={item.id}
-        className="flex flex-col overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950/80"
+        className={`flex flex-col overflow-hidden rounded-lg border ${
+          external
+            ? 'border-blue-500/60 bg-blue-950/25 ring-1 ring-blue-500/20'
+            : 'border-zinc-800 bg-zinc-950/80'
+        }`}
       >
         <div className="relative aspect-square w-full overflow-hidden bg-zinc-950">
           <CreMediaImage
@@ -237,9 +269,25 @@ export default function AlmoxarifadoTab({ reloadKey }) {
               {item.quantidade}
             </div>
           )}
+          {external && (
+            <div
+              className="mt-1 inline-flex max-w-full items-center rounded border border-blue-400/40 bg-blue-500/20 px-1.5 py-0.5 text-[9px] font-bold text-blue-300"
+              title={`Pago fora do caixa por ${payer}`}
+            >
+              <span className="truncate">Por fora: {payer}</span>
+            </div>
+          )}
 
-          <div className="mt-auto flex items-end justify-between gap-1 border-t border-zinc-800/80 pt-1.5">
-            <div className="truncate text-xs sm:text-sm font-extrabold leading-none tracking-tight text-sand-300">
+          <div
+            className={`mt-auto flex items-end justify-between gap-1 border-t pt-1.5 ${
+              external ? 'border-blue-500/30' : 'border-zinc-800/80'
+            }`}
+          >
+            <div
+              className={`truncate text-xs sm:text-sm font-extrabold leading-none tracking-tight ${
+                external ? 'text-blue-300' : 'text-sand-300'
+              }`}
+            >
               {formatBRL(item.ultimo_valor || 0)}
             </div>
             {safeLink && (
@@ -368,6 +416,11 @@ export default function AlmoxarifadoTab({ reloadKey }) {
                 </h4>
                 <p className="text-xs text-zinc-400">
                   {accounts.length} conta(s) · Total lançado: <strong className="text-zinc-100">{formatBRL(accountsTotal)}</strong>
+                  {accountsExternalTotal > 0 && (
+                    <span className="ml-1 text-blue-300">
+                      ({formatBRL(accountsExternalTotal)} por fora)
+                    </span>
+                  )}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -491,6 +544,17 @@ export default function AlmoxarifadoTab({ reloadKey }) {
                   </select>
                 </label>
               </div>
+
+              <ExternalPaymentSelector
+                choice={form.externalChoice}
+                customName={form.externalCustom}
+                onChangeChoice={(externalChoice) =>
+                  setForm((f) => ({ ...f, externalChoice }))
+                }
+                onChangeCustomName={(externalCustom) =>
+                  setForm((f) => ({ ...f, externalCustom }))
+                }
+              />
 
               <label className="block text-xs text-zinc-300">
                 Link de compra (Opcional)
