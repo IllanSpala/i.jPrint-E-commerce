@@ -4,6 +4,7 @@ Os cupons incidem sobre o subtotal dos itens, inclusive preços promocionais e a
 
 - `COMPRE.IJ`: 10% de desconto exclusivo para a primeira compra (uso único por conta sem pedidos pagos anteriores).
 - `NATAL5`: 5% de desconto de uso único por conta (disponível também para contas que já compraram antes, desde que ainda não tenham usado ou reservado o cupom `NATAL5`).
+- `KELLYKEY`: 20% de desconto de uso único por conta (cupom temporário/privado, não divulgado na vitrine).
 
 ## Ativação
 
@@ -25,4 +26,4 @@ O checkout local existente continua simulado em modo DEV. Os testes automatizado
 
 Execute `node tests/cupons.test.js` para validar autenticação, elegibilidade, preços oficiais, arredondamento em centavos, cobrança com e sem desconto, frete, reserva concorrente e falhas do provedor. Compile o frontend com `./node_modules/.bin/vite build` para não executar o script de sincronização de banco incluído em `npm run build`.
 
-O cadastro atual fica em `api/_lib/cupons.js`, e a função SQL `public.reservar_cupom` controla atomicamente tanto cupons de primeira compra quanto cupons de uso único por conta (`COMPRE.IJ` e `NATAL5`). Novas campanhas devem atualizar o cadastro em `api/_lib/cupons.js` e a lista permitida em `public.reservar_cupom`.
+O cadastro atual fica em `api/_lib/cupons.js`, e a função SQL `public.reservar_cupom` controla atomicamente tanto cupons de primeira compra quanto cupons de uso único por conta (`COMPRE.IJ`, `NATAL5` e `KELLYKEY`). Novas campanhas devem atualizar o cadastro em `api/_lib/cupons.js` e a lista permitida em `public.reservar_cupom`.

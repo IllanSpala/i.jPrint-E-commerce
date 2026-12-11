@@ -139,5 +139,15 @@ await verificar('NATAL5 permite uso único por conta mesmo após compra anterior
   assert.equal((await db.query(`select reservar_cupom('${b}','${p2}','COMPRE.IJ') as r`)).rows[0].r, 'reservado');
   assert.equal((await db.query(`select reservar_cupom('${b}','${p3}','NATAL5') as r`)).rows[0].r, 'reservado');
 }));
+await verificar('KELLYKEY permite uso único por conta mesmo após compra anterior e bloqueia segundo uso', () => como('service_role', '', async () => {
+  const p4 = '00000000-0000-4000-8000-000000000014';
+  const p5 = '00000000-0000-4000-8000-000000000015';
+  const p6 = '00000000-0000-4000-8000-000000000016';
+  assert.equal((await db.query(`select reservar_cupom('${a}','${p4}','KELLYKEY') as r`)).rows[0].r, 'reservado');
+  assert.equal((await db.query(`select reservar_cupom('${a}','${p5}','KELLYKEY') as r`)).rows[0].r, 'ja_reservado');
+  await db.query(`insert into pedidos(id,user_id,status,total,cupom_codigo) values('${p4}','${a}','Pago',80,'KELLYKEY')`);
+  await db.query(`delete from cupons_reservados where pedido_id='${p4}'`);
+  assert.equal((await db.query(`select reservar_cupom('${a}','${p6}','KELLYKEY') as r`)).rows[0].r, 'ja_utilizado');
+}));
 console.log(`${verificacoes} cenários SQL aprovados em PostgreSQL isolado.`);
 await db.close();

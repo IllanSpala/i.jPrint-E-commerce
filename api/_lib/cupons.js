@@ -5,6 +5,7 @@ import { produtoAtivo } from '../../src/lib/produtoAtivo.js';
 export const CUPONS = Object.freeze({
   'COMPRE.IJ': { percentual: 10, primeiraCompra: true, usoUnico: true },
   'NATAL5': { percentual: 5, primeiraCompra: false, usoUnico: true },
+  'KELLYKEY': { percentual: 20, primeiraCompra: false, usoUnico: true },
 });
 
 export function erroCupom(message, status = 400) {

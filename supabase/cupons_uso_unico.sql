@@ -1,6 +1,6 @@
 -- Aplicar no SQL Editor do Supabase depois de cupons_primeira_compra.sql.
 -- Reaplicável com segurança: habilita controle atômico de uso único por conta
--- para múltiplos cupons (ex.: COMPRE.IJ e NATAL5).
+-- para múltiplos cupons (ex.: COMPRE.IJ, NATAL5 e KELLYKEY).
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.cupons_utilizados (
@@ -79,7 +79,7 @@ CREATE OR REPLACE FUNCTION public.reservar_cupom(
 DECLARE
   v_codigo text := upper(trim(coalesce(p_codigo, '')));
 BEGIN
-  IF v_codigo NOT IN ('COMPRE.IJ', 'NATAL5') THEN
+  IF v_codigo NOT IN ('COMPRE.IJ', 'NATAL5', 'KELLYKEY') THEN
     RAISE EXCEPTION 'Cupom inválido';
   END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended(p_user_id::text, 0));

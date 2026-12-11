@@ -61,6 +61,8 @@ test('normaliza código e rejeita códigos desconhecidos', () => {
   assert.equal(obterCupom(' compre.ij ').percentual, 10);
   assert.equal(obterCupom(' natal5 ').percentual, 5);
   assert.equal(obterCupom('NATAL5').primeiraCompra, false);
+  assert.equal(obterCupom(' kellykey ').percentual, 20);
+  assert.equal(obterCupom('KELLYKEY').primeiraCompra, false);
   for (const code of ['OUTRO', 'toString', null, {}]) assert.throws(() => obterCupom(code));
 });
 test('desconto preserva centavos exatos em linhas com múltiplas unidades', () => {
@@ -194,4 +196,35 @@ test('checkout com NATAL5 rejeita quando reserva atômica retorna ja_utilizado',
   const res = await pagamento(banco({ comprado: true, reservaResult: 'ja_utilizado' }), async () => { chamou = true; }, 'NATAL5');
   assert.equal(res.statusCode, 400);
   assert.equal(chamou, false);
+});
+
+test('KELLYKEY permite 20% mesmo para conta que já realizou compra anterior', async () => {
+  const db = banco({ comprado: true, utilizado: 'COMPRE.IJ', reservado: 'NATAL5' });
+  const res = resposta();
+  await criarHandlerCupom(db)(request({ codigo: ' kellykey ', itens: [item] }), res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.codigo, 'KELLYKEY');
+  assert.equal(res.body.percentual, 20);
+  assert.equal(res.body.descontoCentavos, 2556);
+});
+
+for (const [nome, options, status] of [
+  ['KELLYKEY já utilizado na conta', { utilizado: 'KELLYKEY' }, 400],
+  ['KELLYKEY com reserva pendente', { reservado: 'KELLYKEY' }, 409],
+]) test(`bloqueia ${nome}`, async () => {
+  const res = resposta();
+  await criarHandlerCupom(banco(options))(request({ codigo: 'KELLYKEY', itens: [item] }), res);
+  assert.equal(res.statusCode, status);
+});
+
+test('checkout com KELLYKEY cobra 20% a menos nos itens e frete integral; reserva uso único', async () => {
+  const db = banco({ comprado: true }); let enviado;
+  const res = await pagamento(db, async (_url, opts) => { enviado = JSON.parse(opts.body); return { ok: true, json: async () => ({ url: 'https://checkout.infinitepay.com.br/pagar' }) }; }, 'kellykey');
+  assert.equal(res.statusCode, 200);
+  assert.equal(enviado.items.reduce((s, i) => s + i.price * i.quantity, 0), 12774);
+  assert.equal(enviado.items.at(-1).price, 2550);
+  assert.equal(db.registros[0].total, 127.74);
+  assert.equal(db.registros[0].desconto, 25.56);
+  assert.equal(db.registros[0].cupom_codigo, 'KELLYKEY');
+  assert.ok(db.rpcs.some((r) => r.nome === 'reservar_cupom' && r.params.p_codigo === 'KELLYKEY'));
 });
